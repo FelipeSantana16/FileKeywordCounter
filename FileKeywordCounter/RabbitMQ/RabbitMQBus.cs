@@ -1,4 +1,5 @@
-﻿using RabbitMQ.Client;
+﻿using Microsoft.Extensions.Options;
+using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using System.Text;
 
@@ -6,46 +7,27 @@ namespace FileKeywordCounter.RabbitMQ
 {
     public class RabbitMQBus : IAsyncDisposable, IDisposable, IRabbitMQBus
     {
-        private readonly IConnection _connection;
-        private readonly IChannel _channel;
+        private IConnection _connection;
+        private IChannel _channel;
+        private RabbitMQConfig _config;
 
-        // Construtor privado: somente a factory assíncrona pode criar instâncias.
-        private RabbitMQBus(IConnection connection, IChannel channel)
+        public RabbitMQBus(IOptions<RabbitMQConfig> config)
         {
-            _connection = connection ?? throw new ArgumentNullException(nameof(connection));
-            _channel = channel ?? throw new ArgumentNullException(nameof(channel));
+            _config = config.Value;
         }
-
-        // Factory assíncrona para inicializar os campos readonly usando await fora do construtor.
-        public static async Task<RabbitMQBus> CreateAsync(RabbitMQConfig config)
-        {
-            var factory = new ConnectionFactory
-            {
-                HostName = config.HostName,
-                VirtualHost = config.VirtualHost,
-                UserName = config.UserName,
-                Password = config.Password
-            };
-
-            // Do NOT dispose connection/channel here — they must live for the lifetime of RabbitMQExtension
-            var connection = await factory.CreateConnectionAsync().ConfigureAwait(false);
-            var channel = await connection.CreateChannelAsync().ConfigureAwait(false);
-
-            return new RabbitMQBus(connection, channel);
-        }
-
-        // Exemplo de propriedades de acesso (leitura somente) se necessário
-        public IConnection Connection => _connection;
-        public IChannel Channel => _channel;
 
         public async Task SubscribeToQueueAynsc<TMessage>(string queueName, string exchangeName, string exchangeType, string routingKey)
         {
+            await CreateConnectionAndChannelAsync();
+
             await CreateQueueAsync(queueName);
             await CreateExchangeAsync(exchangeName, exchangeType);
             await BindQueueToExchangeAsync(queueName, exchangeName, routingKey);
         }
         public async Task ReceiveMessageAsync<TMessage>(string queueName, Func<TMessage, Task> handleFunction, CancellationToken cancellation = default)
         {
+            await CreateConnectionAndChannelAsync();
+
             // Create a dedicated channel for this consumer to avoid interference
             var consumerChannel = await _connection.CreateChannelAsync().ConfigureAwait(false);
 
@@ -98,6 +80,8 @@ namespace FileKeywordCounter.RabbitMQ
         }
         public async Task PublishMessageAsync<TMessage>(string exchangeName, string routingKey, TMessage message)
         {
+            await CreateConnectionAndChannelAsync();
+
             var jsonMessage = System.Text.Json.JsonSerializer.Serialize(message);
             var body = Encoding.UTF8.GetBytes(jsonMessage);
             var properties = new BasicProperties();
@@ -140,6 +124,26 @@ namespace FileKeywordCounter.RabbitMQ
         #endregion
 
         #region Private Methods
+        private async Task CreateConnectionAndChannelAsync()
+        {
+            if (_connection == null || !_connection.IsOpen)
+            {
+                var factory = new ConnectionFactory
+                {
+                    HostName = _config.HostName,
+                    VirtualHost = _config.VirtualHost,
+                    UserName = _config.UserName,
+                    Password = _config.Password
+                };
+
+                _connection = await factory.CreateConnectionAsync().ConfigureAwait(false);
+            }
+
+            if (_channel == null || !_channel.IsOpen)
+            {
+                _channel = await _connection.CreateChannelAsync().ConfigureAwait(false);
+            }
+        }
         private async Task CreateQueueAsync(string queueName)
         {
             await _channel.QueueDeclareAsync(queue: queueName, durable: true, exclusive: false, autoDelete: false, arguments: null);

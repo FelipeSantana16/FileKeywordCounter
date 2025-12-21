@@ -1,7 +1,12 @@
+using FileKeywordCounter.IoC;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.AddUseCases();
+builder.Services.AddRabbitMQBus(builder.Configuration);
+builder.Services.AddRabbitMQConsumers();
 
 var app = builder.Build();
 

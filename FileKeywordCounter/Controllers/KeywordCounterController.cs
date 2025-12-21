@@ -8,9 +8,9 @@ namespace FileKeywordCounter.Controllers
     public class KeywordCounterController : ControllerBase
     {
         private readonly ILogger<KeywordCounterController> _logger;
-        private readonly ReadFileAndSplitLinesUseCase _readFileAndSplitLinesUseCase;
+        private readonly IReadFileAndSplitLinesUseCase _readFileAndSplitLinesUseCase;
 
-        public KeywordCounterController(ILogger<KeywordCounterController> logger, ReadFileAndSplitLinesUseCase readFileAndSplitLinesUseCase)
+        public KeywordCounterController(ILogger<KeywordCounterController> logger, IReadFileAndSplitLinesUseCase readFileAndSplitLinesUseCase)
         {
             _logger = logger;
             _readFileAndSplitLinesUseCase = readFileAndSplitLinesUseCase;

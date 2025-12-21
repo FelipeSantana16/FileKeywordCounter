@@ -1,4 +1,6 @@
-﻿namespace FileKeywordCounter.RabbitMQ.Consumers
+﻿using FileKeywordCounter.Entity;
+
+namespace FileKeywordCounter.RabbitMQ.Consumers
 {
     public class LineReaderConsumer
     {
@@ -10,17 +12,24 @@
             _rabbitMQExtension = rabbitMQExtension ?? throw new ArgumentNullException(nameof(rabbitMQExtension));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
-
-            _rabbitMQExtension.SubscribeToQueueAynsc<string>(queueName: "line_reader_queue", exchangeName: "file_processing_exchange", exchangeType: "fanout", routingKey: "line.read").Wait();
+            _rabbitMQExtension.SubscribeToQueueAynsc<string>(queueName: RabbitMQConstants.FileLineQueueName, exchangeName: RabbitMQConstants.FileLineExchangeName, exchangeType: "fanout", routingKey: "*").Wait();
         }
 
         public async Task Handle(CancellationToken cancellationToken)
         {
-            await _rabbitMQExtension.ReceiveMessageAsync<string>("line_reader_queue", async (message) =>
+            await _rabbitMQExtension.ReceiveMessageAsync<SearchedLineMessage>(RabbitMQConstants.FileLineQueueName, async (message) =>
             {
                 _logger.LogInformation("Processing line: {Line}", message);
 
-                // fazer contagem de palavras procuradas na linha
+                var result = message.GetKeywordCounts();
+
+                var keywordsOccurrencesMessage = new KeywordsOccurrencesMessage()
+                {
+                    CorrelationId = message.CorrelationId,
+                    KeywordCounts = result
+                };
+
+                await _rabbitMQExtension.PublishMessageAsync(RabbitMQConstants.KeywordsOccurrencesExchangeName, "*", keywordsOccurrencesMessage);
 
             }, cancellationToken);
         }

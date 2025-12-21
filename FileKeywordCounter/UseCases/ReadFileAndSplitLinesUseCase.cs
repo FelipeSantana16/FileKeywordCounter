@@ -1,8 +1,9 @@
-﻿using FileKeywordCounter.RabbitMQ;
+﻿using FileKeywordCounter.Entity;
+using FileKeywordCounter.RabbitMQ;
 
 namespace FileKeywordCounter.UseCases
 {
-    public class ReadFileAndSplitLinesUseCase
+    public class ReadFileAndSplitLinesUseCase : IReadFileAndSplitLinesUseCase
     {
         private readonly ILogger<ReadFileAndSplitLinesUseCase> _logger;
         private readonly IRabbitMQBus _rabbitMQExtension;
@@ -18,13 +19,19 @@ namespace FileKeywordCounter.UseCases
             try
             {
                 using var reader = new StreamReader(file.OpenReadStream());
-
+                var correlationId = Guid.NewGuid();
                 while (!reader.EndOfStream)
                 {
                     var line = await reader.ReadLineAsync();
                     if (line == null) continue;
-                    
-                    await _rabbitMQExtension.PublishMessageAsync("exchange_name", "file_lines_queue", line);
+
+                    var searchedLine = new SearchedLineMessage()
+                    {
+                        CorrelationId = correlationId,
+                        SeachedKeywords = searchedKeywords
+                    };
+
+                    await _rabbitMQExtension.PublishMessageAsync(RabbitMQConstants.FileLineExchangeName, "*", searchedLine);
                 }
 
                 return (true, string.Empty);
