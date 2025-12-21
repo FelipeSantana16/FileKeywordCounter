@@ -28,10 +28,11 @@ namespace FileKeywordCounter.UseCases
                     var searchedLine = new SearchedLineMessage()
                     {
                         CorrelationId = correlationId,
+                        LineContent = line,
                         SeachedKeywords = searchedKeywords
                     };
 
-                    await _rabbitMQExtension.PublishMessageAsync(RabbitMQConstants.FileLineExchangeName, "*", searchedLine);
+                    await _rabbitMQExtension.PublishMessageAsync(RabbitMQConstants.KeywordsOccurrencesExchangeName, RabbitMQConstants.KeywordsOccurrencesRoutingKey, searchedLine);
                 }
 
                 return (true, string.Empty);

@@ -82,6 +82,8 @@ namespace FileKeywordCounter.RabbitMQ
         {
             await CreateConnectionAndChannelAsync();
 
+            await CreateExchangeAsync(exchangeName, "fanout");
+
             var jsonMessage = System.Text.Json.JsonSerializer.Serialize(message);
             var body = Encoding.UTF8.GetBytes(jsonMessage);
             var properties = new BasicProperties();
@@ -131,9 +133,10 @@ namespace FileKeywordCounter.RabbitMQ
                 var factory = new ConnectionFactory
                 {
                     HostName = _config.HostName,
+                    Port = _config.Port,
                     VirtualHost = _config.VirtualHost,
                     UserName = _config.UserName,
-                    Password = _config.Password
+                    Password = _config.Password,
                 };
 
                 _connection = await factory.CreateConnectionAsync().ConfigureAwait(false);

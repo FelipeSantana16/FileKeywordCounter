@@ -21,7 +21,7 @@ namespace FileKeywordCounter.Controllers
         {
             var result = await _readFileAndSplitLinesUseCase.ExecuteAsync(file, searchedKeywords);
 
-            if (result.IsSuccess)
+            if (!result.IsSuccess)
             {
                 _logger.LogError("Error processing file: {ErrorMessage}", result.ErrorMessage);
                 return BadRequest(result.ErrorMessage);
