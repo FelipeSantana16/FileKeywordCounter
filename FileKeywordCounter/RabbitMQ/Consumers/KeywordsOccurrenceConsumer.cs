@@ -17,7 +17,7 @@ namespace FileKeywordCounter.RabbitMQ.Consumers
 
         public async Task Handle(CancellationToken cancellationToken)
         {
-            await _rabbitMQExtension.ReceiveMessageAsync<SearchedLineMessage>(RabbitMQConstants.KeywordsOccurrencesQueueName, async (message) =>
+            await _rabbitMQExtension.ReceiveMessageAsync<KeywordsOccurrencesMessage>(RabbitMQConstants.KeywordsOccurrencesQueueName, async (message) =>
             {
                 _logger.LogInformation("Processing line: {Line}", message);
 

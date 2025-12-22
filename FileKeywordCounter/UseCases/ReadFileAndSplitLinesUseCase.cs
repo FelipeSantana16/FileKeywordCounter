@@ -32,7 +32,7 @@ namespace FileKeywordCounter.UseCases
                         SeachedKeywords = searchedKeywords
                     };
 
-                    await _rabbitMQExtension.PublishMessageAsync(RabbitMQConstants.KeywordsOccurrencesExchangeName, RabbitMQConstants.KeywordsOccurrencesRoutingKey, searchedLine);
+                    await _rabbitMQExtension.PublishMessageAsync(RabbitMQConstants.FileLineExchangeName, "fanout", "*", searchedLine);
                 }
 
                 return (true, string.Empty);

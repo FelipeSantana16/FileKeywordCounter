@@ -29,7 +29,7 @@ namespace FileKeywordCounter.RabbitMQ.Consumers
                     KeywordCounts = result
                 };
 
-                await _rabbitMQExtension.PublishMessageAsync(RabbitMQConstants.KeywordsOccurrencesExchangeName, "*", keywordsOccurrencesMessage);
+                await _rabbitMQExtension.PublishMessageAsync(RabbitMQConstants.KeywordsOccurrencesExchangeName, "topic", RabbitMQConstants.KeywordsOccurrencesRoutingKey, keywordsOccurrencesMessage);
 
             }, cancellationToken);
         }

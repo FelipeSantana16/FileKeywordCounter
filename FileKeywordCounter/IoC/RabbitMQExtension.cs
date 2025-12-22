@@ -17,9 +17,6 @@ namespace FileKeywordCounter.IoC
             services.AddSingleton<LineReaderConsumer>();
             services.BuildServiceProvider().GetService<LineReaderConsumer>().Handle(new CancellationToken());
 
-            services.AddSingleton<KeywordsOccurrenceConsumer>();
-            services.BuildServiceProvider().GetService<KeywordsOccurrenceConsumer>().Handle(new CancellationToken());
-
             return services;
         }
     }

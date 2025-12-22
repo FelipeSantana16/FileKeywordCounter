@@ -78,11 +78,11 @@ namespace FileKeywordCounter.RabbitMQ
                 }
             }, CancellationToken.None);
         }
-        public async Task PublishMessageAsync<TMessage>(string exchangeName, string routingKey, TMessage message)
+        public async Task PublishMessageAsync<TMessage>(string exchangeName, string exchangeType, string routingKey, TMessage message)
         {
             await CreateConnectionAndChannelAsync();
 
-            await CreateExchangeAsync(exchangeName, "fanout");
+            await CreateExchangeAsync(exchangeName, exchangeType);
 
             var jsonMessage = System.Text.Json.JsonSerializer.Serialize(message);
             var body = Encoding.UTF8.GetBytes(jsonMessage);
